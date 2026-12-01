@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Adicionar depoimento – Vena Studio Beauty</title>
+<style>
+:root{--g:#527a52;--gd:#1f3028;--btn:#c1cfb4;--ln:#cfd8c6;--bg:#faf9f5;--tx:#4d5d52}
+*{box-sizing:border-box;margin:0}body{font-family:system-ui,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--tx);line-height:1.6;padding:24px 16px 60px}
+main{max-width:720px;margin:auto}h1{font:600 28px Georgia,serif;color:var(--gd);margin-bottom:6px}p.s{margin-bottom:22px}
+.card{background:#fff;border:1px solid var(--ln);border-radius:22px;padding:22px;margin-bottom:18px;box-shadow:0 14px 30px -24px rgba(31,48,40,.4)}
+h2{font:600 12px system-ui;letter-spacing:.15em;text-transform:uppercase;color:var(--g);margin-bottom:12px}
+label{display:block;font-weight:600;color:var(--gd);font-size:14px;margin:12px 0 5px}
+input,textarea{width:100%;border:1px solid var(--ln);border-radius:14px;padding:11px 14px;font:inherit;color:var(--gd);background:#fff}
+textarea{min-height:90px;resize:vertical}button{font:600 15px system-ui;border:0;border-radius:99px;padding:12px 22px;background:var(--btn);color:var(--gd);cursor:pointer}
+button:hover{background:#b3c4a4}button.o{background:#fff;border:1px solid var(--ln)}button:disabled{opacity:.45;cursor:not-allowed}
+.stars{display:flex;gap:4px}.stars button{background:none;padding:0 3px;font-size:34px;line-height:1;color:#c9d2bf}.stars button.on{color:var(--g)}
+.msg{margin-top:12px;font-size:14px}.ok{color:#2a7a3b}.er{color:#b3261e}.row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.it{border:1px solid var(--ln);border-radius:16px;padding:12px 16px;margin-top:10px;display:flex;gap:12px;justify-content:space-between;align-items:center}.it small{color:var(--tx)}
+[hidden]{display:none!important}@media(max-width:560px){.row{grid-template-columns:1fr}}
+</style></head><body><main>
+<h1>Adicionar depoimento</h1>
+<p class="s">Ferramenta para você: ela grava o comentário dentro do <b>index.html</b> do site. Funciona neste computador, sem internet e sem servidor. No fim, envie o <b>index.html</b> baixado para a hospedagem.</p>
+
+<div class="card"><h2>1. Escolha o index.html do seu site</h2>
+<input type="file" id="arq" accept=".html,text/html"><div class="msg" id="m1" role="status"></div></div>
+
+<div id="p2" hidden>
+<div class="card"><h2>2. Dados do comentário</h2>
+<label for="cola">Cole aqui a(s) mensagem(ns) recebida(s) no WhatsApp (com o HTML ou só o texto). Uma preenche o formulário; várias podem ser adicionadas de uma vez</label>
+<textarea id="cola" placeholder="Novo depoimento ⭐&#10;*Nota:* 5/5 (Excelente)&#10;*Nome:* Maria&#10;*Serviço:* Volume Luxo&#10;*Depoimento:* ..."></textarea>
+<div id="lote" hidden class="card" style="margin:12px 0 0;background:#f3f6ec"><b id="lt"></b><div style="margin-top:10px"><button id="addl" type="button">Adicionar todos ao HTML</button></div></div>
+<label>Nota</label><div class="stars" id="stars"></div>
+<div class="row"><div><label for="n">Nome</label><input id="n" maxlength="60" placeholder="Ex.: Maria S."></div>
+<div><label for="s">Serviço</label><input id="s" list="sv" maxlength="40" placeholder="Ex.: Volume Luxo"><datalist id="sv"><option>Volume Brasileiro</option><option>Volume Luxo</option><option>Volume Foxy</option><option>Manutenção</option></datalist></div></div>
+<label for="t">Depoimento (10 a 300 caracteres)</label><textarea id="t" maxlength="300"></textarea>
+<div style="margin-top:16px"><button id="add" type="button">Adicionar ao HTML</button></div><div class="msg" id="m2" role="alert"></div></div>
+
+<div class="card"><h2>3. Depoimentos gravados pela ferramenta</h2><div id="lista"></div>
+<div style="margin-top:16px"><button id="baixar" type="button" disabled>Baixar index.html atualizado</button></div>
+<div class="msg" id="m3"></div></div>
+</div>
+
+<script>
+const INI="<!--DEP-INICIO-->",FIM="<!--DEP-FIM-->",$=s=>document.querySelector(s);
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let html="",mudou=false,nota=0;
+const msg=(id,t,ok)=>{const m=$(id);m.className="msg "+(ok?"ok":"er");m.textContent=t};
+const sb=$("#stars");sb.innerHTML=[1,2,3,4,5].map(i=>`<button type="button" data-n="${i}" aria-label="${i} estrelas">★</button>`).join("");
+const paint=n=>sb.querySelectorAll("button").forEach(b=>b.classList.toggle("on",+b.dataset.n<=n));
+sb.querySelectorAll("button").forEach(b=>{const n=+b.dataset.n;b.onclick=()=>{nota=n;paint(n)};b.onmouseenter=()=>paint(n);b.onmouseleave=()=>paint(nota)});
+const regiao=()=>[html.indexOf(INI)+INI.length,html.indexOf(FIM)];
+function cartoes(){const [a,b]=regiao();return [...html.slice(a,b).matchAll(/<div class="card" data-c="(\d+)">[\s\S]*?<\/footer><\/div>/g)].map(m=>m[0])}
+function lista(){const cs=cartoes();$("#baixar").disabled=!mudou;
+ $("#lista").innerHTML=cs.length?"":'<p class="msg">Nenhum depoimento gravado pela ferramenta ainda.</p>';
+ cs.forEach(c=>{const t=document.createElement("template");t.innerHTML=c;const q=t.content.querySelector("q").textContent,f=t.content.querySelector("footer"),sm=f.querySelector("small").textContent;
+  const d=document.createElement("div");d.className="it";d.innerHTML=`<div><b>${esc(f.firstChild.textContent)}</b> <small>· ${esc(sm)} · ${t.content.querySelector(".st").textContent}</small><br><small>${esc(q)}</small></div>`;
+  const b=document.createElement("button");b.type="button";b.className="o";b.textContent="Remover";b.onclick=()=>{if(!confirm("Remover este depoimento do HTML?"))return;html=html.replace(c,"").replace(/\n{3,}/g,"\n\n");mudou=true;lista();msg("#m3","Removido. Clique em “Baixar index.html atualizado”.",true)};
+  d.appendChild(b);$("#lista").appendChild(d)})}
+$("#arq").onchange=async e=>{const f=e.target.files[0];if(!f)return;const t=await f.text();
+ if(!t.includes(INI)||!t.includes(FIM)){html="";$("#p2").hidden=true;msg("#m1","Este arquivo não tem os marcadores dos depoimentos. Use o index.html mais recente da pasta site.",false);return}
+ html=t;mudou=false;$("#p2").hidden=false;msg("#m1","Arquivo carregado: "+f.name,true);lista()};
+function ler(b){const g=r=>(b.match(r)||[])[1];
+ return{nome:(g(/\*Nome:\*[ \t]*(.+)/)||"").trim(),serv:(g(/\*Serviço:\*[ \t]*(.+)/)||"").trim(),texto:(g(/\*Depoimento:\*\s*([\s\S]+?)(?=\n\*[^*\n]+:\*|\n—|$)/)||"").trim().slice(0,300),nota:Math.max(0,Math.min(5,+(g(/\*Nota:\*\s*(\d)/)||0)))}}
+const valido=r=>r.nome.length>=2&&r.serv&&r.texto.length>=10&&r.nota>=1;
+let lote=[];
+/* Lê os cartões HTML que vieram no WhatsApp. Nada é copiado "como está": só nota, nome, serviço e texto são
+   extraídos e o cartão é refeito com os textos protegidos (seguro mesmo se a mensagem for alterada). */
+function lerHtml(txt){const d=new DOMParser().parseFromString(txt,"text/html");
+ return [...d.querySelectorAll("div.card")].map(c=>{const st=c.querySelector(".st"),q=c.querySelector("q"),f=c.querySelector("footer"),sm=f&&f.querySelector("small");
+  return{nome:f?[...f.childNodes].filter(n=>n.nodeType===3).map(n=>n.textContent).join("").trim():"",serv:sm?sm.textContent.trim():"",
+   texto:q?q.textContent.replace(/^[“"]\s*|\s*[”"]$/g,"").trim().slice(0,300):"",nota:st?Math.max(0,Math.min(5,(st.textContent.match(/★/g)||[]).length)):0}})}
+function lerTudo(t){const blocos=t.split(/Novo depoimento/i).slice(1);let rs=[];
+ if(blocos.length)blocos.forEach(b=>{const h=lerHtml(b);if(h.length)rs.push(...h);else if(/\*Nome:\*/.test(b))rs.push(ler(b))});
+ else rs=lerHtml(t);return rs}
+$("#cola").oninput=()=>{const rs=lerTudo($("#cola").value);lote=[];$("#lote").hidden=true;
+ if(rs.length===1){const r=rs[0];if(r.nome)$("#n").value=r.nome;if(r.serv)$("#s").value=r.serv;if(r.texto)$("#t").value=r.texto;if(r.nota){nota=r.nota;paint(nota)}}
+ else if(rs.length>1){lote=rs.filter(valido);
+  $("#lt").innerHTML=`Encontrei ${rs.length} depoimentos`+(lote.length<rs.length?` (${rs.length-lote.length} incompleto(s) será(ão) ignorado(s))`:"")+`. Confira:`+lote.map(r=>`<div class="it"><div><b>${esc(r.nome)}</b> <small>· ${esc(r.serv)} · ${"★".repeat(r.nota)}</small><br><small>${esc(r.texto)}</small></div></div>`).join("");$("#lote").hidden=!lote.length}};
+function inserir(n,s,nt,t){const card=`<div class="card" data-c="${Date.now()+Math.floor(Math.random()*1e5)}"><div class="st">${"★".repeat(nt)}${"☆".repeat(5-nt)}</div><q>“${esc(t)}”</q><footer>${esc(n)}<small>${esc(s)}</small></footer></div>`;const [a]=regiao();html=html.slice(0,a)+"\n"+card+html.slice(a);mudou=true}
+$("#add").onclick=()=>{const n=$("#n").value.trim(),s=$("#s").value.trim(),t=$("#t").value.trim();
+ if(!nota)return msg("#m2","Escolha a nota de 1 a 5 estrelas.",false);
+ if(n.length<2||!s||t.length<10)return msg("#m2","Preencha nome, serviço e um depoimento com pelo menos 10 caracteres.",false);
+ inserir(n,s,nota,t);$("#n").value=$("#s").value=$("#t").value=$("#cola").value="";nota=0;paint(0);lista();
+ msg("#m2","Depoimento adicionado ao HTML. Pode adicionar outro ou baixar o arquivo abaixo.",true)};
+$("#addl").onclick=()=>{lote.slice().reverse().forEach(r=>inserir(r.nome,r.serv,r.nota,r.texto));const k=lote.length;lote=[];$("#cola").value="";$("#lote").hidden=true;lista();msg("#m2",k+" depoimentos adicionados ao HTML. Agora é só baixar o arquivo abaixo.",true)};
+$("#baixar").onclick=()=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([html],{type:"text/html;charset=utf-8"}));a.download="index.html";document.body.appendChild(a);a.click();a.remove();
+ mudou=false;$("#baixar").disabled=true;msg("#m3","index.html baixado. Envie esse arquivo para a hospedagem (substituindo o antigo).",true)};
+</script></main></body></html>
